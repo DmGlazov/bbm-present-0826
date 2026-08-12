@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo App — React + Lit.js Demo</title>
+  <link rel="stylesheet" href="todo-app.css" />
+</head>
+<body>
+<div id="app"></div>
+
+<!-- ══════════════════════════════════════════
+     CDN ライブラリの読み込み
+     ══════════════════════════════════════════ -->
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/lit/dist@3/core/lit-core.min.js"></script>
+
+<!-- ══════════════════════════════════════════
+     Lit.js パート — todo-item & todo-form-modal
+     Lit で実装したカスタム要素
+     ══════════════════════════════════════════ -->
+<script type="module">
+  import { LitElement, html, css } from 'https://cdn.jsdelivr.net/gh/lit/dist@3/core/lit-core.min.js';
+
+  /* ── todo-item カスタム要素 ── */
+  class TodoItem extends LitElement {
+    static properties = {
+      todoId:    { type: Number,   attribute: 'todo-id' },
+      label:     { type: String },
+      done:      { type: Boolean },
+      priority:  { type: String },
+    };
+
+    static styles = css`
+      :host { display: block; }
+
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: #fff;
+        border: 1px solid #e4e4e4;
+        border-radius: 6px;
+        transition: box-shadow .15s, border-color .15s;
+        cursor: default;
+        position: relative;
+        overflow: hidden;
+      }
+      .item::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 3px;
+        border-radius: 2px 0 0 2px;
+      }
+      :host([priority="high"])   .item::before { background: #e64b79; }
+      :host([priority="medium"]) .item::before { background: #f38200; }
+      :host([priority="low"])    .item::before { background: #4ade80; }
+      .item:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); border-color: #d0d0d0; }
+
+      .checkbox {
+        width: 18px; height: 18px;
+        border: 2px solid #d0d0d0;
+        border-radius: 4px;
+        cursor: pointer;
+        flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        transition: border-color .15s, background .15s;
+      }
+      .checkbox:hover { border-color: #f38200; }
+      .checkbox.checked {
+        background: #f38200;
+        border-color: #f38200;
+      }
+      .checkbox.checked::after {
+        content: '';
+        display: block;
+        width: 10px; height: 6px;
+        border-left: 2px solid #fff;
+        border-bottom: 2px solid #fff;
+        transform: rotate(-45deg) translateY(-1px);
+      }
+
+      .label {
+        flex: 1;
+        font-family: "Noto Sans JP", sans-serif;
+        font-size: 14px;
+        font-weight: 400;
+        color: #222;
+        line-height: 1.4;
+        transition: color .15s;
+      }
+      .label.done {
+        color: #999;
+        text-decoration: line-through;
+      }
+
+      .priority-tag {
+        font-family: "Source Code Pro", monospace;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 3px;
+      }
+      .priority-tag.high   { color: #e64b79; background: #fdf2f5; border: 1px solid #f9c6d5; }
+      .priority-tag.medium { color: #f38200; background: #fff7ed; border: 1px solid #fed7aa; }
+      .priority-tag.low    { color: #16a34a; background: #f0fdf4; border: 1px solid #bbf7d0; }
+
+      .delete-btn {
+        width: 28px; height: 28px;
+        border: none; background: transparent;
+        border-radius: 4px;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        color: #ccc;
+        transition: color .15s, background .15s;
+        flex-shrink: 0;
+      }
+      .delete-btn:hover { color: #e64b79; background: #fdf2f5; }
+    `;
+
+    _toggle() {
+      this.dispatchEvent(new CustomEvent('todo-toggle', {
+        detail: { id: this.todoId },
+        bubbles: true, composed: true
+      }));
+    }
+
+    _delete() {
+      this.dispatchEvent(new CustomEvent('todo-delete', {
+        detail: { id: this.todoId },
+        bubbles: true, composed: true
+      }));
+    }
+
+    render() {
+      return html`
+        <div class="item">
+          <div class="checkbox ${this.done ? 'checked' : ''}" @click=${this._toggle}></div>
+          <span class="label ${this.done ? 'done' : ''}">${this.label}</span>
+          ${this.priority ? html`
+            <span class="priority-tag ${this.priority}">
+              ${this.priority === 'high' ? '高' : this.priority === 'medium' ? '中' : '低'}
+            </span>` : ''}
+          <button class="delete-btn" @click=${this._delete} aria-label="削除">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      `;
+    }
+  }
+  customElements.define('todo-item', TodoItem);
+
+  /* ── todo-form-modal カスタム要素 ── */
+  class TodoFormModal extends LitElement {
+    static properties = {
+      open: { type: Boolean, reflect: true },
+      _label:    { type: String, state: true },
+      _priority: { type: String, state: true },
+    };
+
+    constructor() {
+      super();
+      this.open      = false;
+      this._label    = '';
+      this._priority = 'medium';
+    }
+
+    static styles = css`
+      :host { display: block; }
+
+      .backdrop {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(34,34,34,.35);
+        backdrop-filter: blur(2px);
+        z-index: 200;
+        align-items: center;
+        justify-content: center;
+      }
+      :host([open]) .backdrop { display: flex; }
+
+      .modal {
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 16px 48px rgba(0,0,0,.16);
+        width: 100%;
+        max-width: 440px;
+        margin: 16px;
+        overflow: hidden;
+      }
+
+      .modal-header {
+        padding: 20px 24px 16px;
+        border-bottom: 1px solid #efefef;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .modal-title {
+        font-family: "Source Code Pro", monospace;
+        font-size: 14px;
+        font-weight: 700;
+        color: #222;
+        letter-spacing: -.01em;
+      }
+      .modal-title span { color: #f38200; }
+      .close-btn {
+        width: 30px; height: 30px;
+        border: none; background: transparent;
+        border-radius: 4px;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        color: #999;
+        transition: color .15s, background .15s;
+      }
+      .close-btn:hover { color: #222; background: #f4f5f5; }
+
+      .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+      .field { width: 360px; display: flex; flex-direction: column; gap: 6px; }
+      .field-label {
+        font-family: "Source Code Pro", monospace;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: #666;
+      }
+      .field-input {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        font-family: "Noto Sans JP", sans-serif;
+        font-size: 14px;
+        color: #222;
+        outline: none;
+        transition: border-color .15s, box-shadow .15s;
+      }
+      .field-input:focus {
+        border-color: #f38200;
+        box-shadow: 0 0 0 3px rgba(243,130,0,.12);
+      }
+
+      .priority-group {
+        display: flex;
+        gap: 8px;
+      }
+      .priority-option {
+        flex: 1;
+        padding: 8px 4px;
+        border-radius: 6px;
+        border: 1.5px solid #e0e0e0;
+        text-align: center;
+        cursor: pointer;
+        font-family: "Noto Sans JP", sans-serif;
+        font-size: 12px;
+        font-weight: 400;
+        color: #666;
+        background: #fff;
+        transition: border-color .15s, background .15s, color .15s;
+      }
+      .priority-option:hover { border-color: #ccc; background: #fafafa; }
+      .priority-option.selected-high   { border-color: #e64b79; background: #fdf2f5; color: #e64b79; font-weight: 700; }
+      .priority-option.selected-medium { border-color: #f38200; background: #fff7ed; color: #f38200; font-weight: 700; }
+      .priority-option.selected-low    { border-color: #16a34a; background: #f0fdf4; color: #16a34a; font-weight: 700; }
+
+      .modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid #efefef;
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+      }
+      .btn-cancel {
+        padding: 9px 20px;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        background: #fff;
+        font-family: "Noto Sans JP", sans-serif;
+        font-size: 13px;
+        color: #666;
+        cursor: pointer;
+        transition: background .15s;
+      }
+      .btn-cancel:hover { background: #f4f5f5; }
+      .btn-submit {
+        padding: 9px 24px;
+        border: none;
+        border-radius: 6px;
+        background: #f38200;
+        font-family: "Noto Sans JP", sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #fff;
+        cursor: pointer;
+        transition: background .15s;
+      }
+      .btn-submit:hover    { background: #f39800; }
+      .btn-submit:disabled { opacity: .4; cursor: default; }
+    `;
+
+    _close() {
+      this._label = '';
+      this._priority = 'medium';
+      this.dispatchEvent(new CustomEvent('modal-close', { bubbles: true, composed: true }));
+    }
+
+    _submit() {
+      if (!this._label.trim()) return;
+      this.dispatchEvent(new CustomEvent('todo-add', {
+        detail: { label: this._label.trim(), priority: this._priority },
+        bubbles: true, composed: true
+      }));
+      this._label = '';
+      this._priority = 'medium';
+    }
+
+    _handleKey(e) {
+      if (e.key === 'Enter') this._submit();
+      if (e.key === 'Escape') this._close();
+    }
+
+    render() {
+      return html`
+        <div class="backdrop" @click=${(e) => e.target === e.currentTarget && this._close()}>
+          <div class="modal" role="dialog" aria-modal="true" aria-label="タスク追加">
+            <div class="modal-header">
+              <span class="modal-title">新しい<span>タスク</span>を追加</span>
+              <button class="close-btn" @click=${this._close} aria-label="閉じる">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <div class="modal-body">
+              <div class="field">
+                <label class="field-label" for="task-input">タスク名</label>
+                <input
+                  name="task-input"
+                  class="field-input"
+                  type="text"
+                  placeholder="例：ドキュメントを書く"
+                  .value=${this._label}
+                  @input=${(e) => this._label = e.target.value}
+                  @keydown=${this._handleKey}
+                  autofocus
+                />
+              </div>
+              <div class="field">
+                <label class="field-label">優先度</label>
+                <div class="priority-group">
+                  ${['high','medium','low'].map(p => html`
+                    <button
+                      class="priority-option ${this._priority === p ? 'selected-' + p : ''}"
+                      @click=${() => this._priority = p}
+                    >${p === 'high' ? '🔴 高' : p === 'medium' ? '🟡 中' : '🟢 低'}</button>
+                  `)}
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-cancel" @click=${this._close}>キャンセル</button>
+              <button class="btn-submit" @click=${this._submit} ?disabled=${!this._label.trim()}>
+                追加する
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+  customElements.define('todo-form-modal', TodoFormModal);
+</script>
+
+<!-- ══════════════════════════════════════════
+     React パート — アプリシェル・リスト・フィルタータブ
+     ══════════════════════════════════════════ -->
+<script type="text/babel">
+  const { useState, useEffect, useRef } = React;
+
+  /* ── 初期データ ── */
+  const SEED = [
+    { id: 1, label: 'Lit.js の公式ドキュメントを読む',   done: false, priority: 'high'   },
+    { id: 2, label: 'サンプルコンポーネントを実装する',    done: true,  priority: 'medium' },
+    { id: 3, label: 'React との統合方法を調査する',       done: false, priority: 'medium' },
+    { id: 4, label: 'チームへデモを発表する',             done: false, priority: 'low'    },
+  ];
+
+  /* ── TodoList（React）— todo-item Lit 要素をレンダリングする ── */
+  function TodoList({ todos, filter }) {
+    const listRef = useRef(null);
+
+    /* listRef 経由で Lit カスタムイベントを React の state に接続する */
+    useEffect(() => {
+      const el = listRef.current;
+      if (!el) return;
+
+      const onToggle = (e) => {
+        window.__todoToggle && window.__todoToggle(e.detail.id);
+      };
+      const onDelete = (e) => {
+        window.__todoDelete && window.__todoDelete(e.detail.id);
+      };
+
+      el.addEventListener('todo-toggle', onToggle);
+      el.addEventListener('todo-delete', onDelete);
+      return () => {
+        el.removeEventListener('todo-toggle', onToggle);
+        el.removeEventListener('todo-delete', onDelete);
+      };
+    }, []);
+
+    const filtered = todos.filter(t => {
+      if (filter === 'active') return !t.done;
+      if (filter === 'done')   return t.done;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      return (
+        <div className="empty-state">
+          <div className="empty-state-icon">📋</div>
+          {filter === 'done'
+            ? '完了済みのタスクはありません'
+            : filter === 'active'
+            ? '未完了のタスクはありません'
+            : 'タスクを追加してください'}
+        </div>
+      );
+    }
+
+    return (
+      <div className="todo-list" ref={listRef}>
+        {filtered.map(todo => (
+          <todo-item
+            key={todo.id}
+            todo-id={todo.id}
+            label={todo.label}
+            done={todo.done || undefined}
+            priority={todo.priority}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  /* ── App コンポーネント（React） ── */
+  function App() {
+    const [todos,      setTodos]      = useState(SEED);
+    const [filter,     setFilter]     = useState('all');
+    const [modalOpen,  setModalOpen]  = useState(false);
+    const modalRef = useRef(null);
+    let nextId = useRef(SEED.length + 1);
+
+    /* Lit カスタムイベント用ハンドラーをグローバルに公開する */
+    window.__todoToggle = (id) =>
+      setTodos(ts => ts.map(t => t.id === id ? { ...t, done: !t.done } : t));
+    window.__todoDelete = (id) =>
+      setTodos(ts => ts.filter(t => t.id !== id));
+
+    /* Lit モーダルからの todo-add イベントを接続する */
+    useEffect(() => {
+      const el = modalRef.current;
+      if (!el) return;
+      const onAdd = (e) => {
+        const { label, priority } = e.detail;
+        setTodos(ts => [...ts, { id: nextId.current++, label, done: false, priority }]);
+        setModalOpen(false);
+      };
+      const onClose = () => setModalOpen(false);
+      el.addEventListener('todo-add',    onAdd);
+      el.addEventListener('modal-close', onClose);
+      return () => {
+        el.removeEventListener('todo-add',    onAdd);
+        el.removeEventListener('modal-close', onClose);
+      };
+    }, []);
+
+    /* Lit 要素の open プロパティを同期する */
+    useEffect(() => {
+      if (modalRef.current) {
+        if (modalOpen) {
+          modalRef.current.setAttribute('open', '');
+        } else {
+          modalRef.current.removeAttribute('open');
+        }
+      }
+    }, [modalOpen]);
+
+    const total  = todos.length;
+    const done   = todos.filter(t => t.done).length;
+    const active = total - done;
+
+    const FILTERS = [
+      { key: 'all',    label: 'すべて',   count: total  },
+      { key: 'active', label: '未完了',   count: active },
+      { key: 'done',   label: '完了済み', count: done   },
+    ];
+
+    return (
+      <>
+        {/* ── ヘッダー ── */}
+        <header className="app-header">
+          <img src="https://logicaland.co.jp/_next/static/media/logo.aea68113.png" alt="Logicaland" />
+          <div className="app-header-divider" />
+          <span className="app-header-title">Todo Demo App</span>
+          <div className="app-header-badge">
+            <span className="badge badge-react">⚛ React</span>
+            <span className="badge badge-lit">🔥 Lit.js</span>
+          </div>
+        </header>
+
+        {/* ── メインコンテンツ ── */}
+        <main className="app-main">
+          <div className="page-eyebrow">Demo Application</div>
+          <h1 className="page-title">Todo <span>リスト</span></h1>
+          <p className="page-subtitle">React でリスト管理 · Lit.js でカスタム要素を実装したデモアプリ</p>
+          <div className="page-divider" />
+
+          {/* 追加ボタン */}
+          <button className="add-btn" onClick={() => setModalOpen(true)}>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            タスクを追加
+          </button>
+
+          {/* 統計 */}
+          <div className="stats">
+            <span className="stat-chip">合計 <strong>{total}</strong></span>
+            <span className="stat-chip">未完了 <strong>{active}</strong></span>
+            <span className="stat-chip">完了 <strong>{done}</strong></span>
+          </div>
+
+          {/* フィルタータブ */}
+          <div className="filter-tabs">
+            {FILTERS.map(f => (
+              <button
+                key={f.key}
+                className={`filter-tab ${filter === f.key ? 'active' : ''}`}
+                onClick={() => setFilter(f.key)}
+              >
+                {f.label} ({f.count})
+              </button>
+            ))}
+          </div>
+
+          {/* リスト — React でレンダリング、Lit で実装した todo-item 要素 */}
+          <TodoList todos={todos} filter={filter} />
+
+          {/* アーキテクチャメモ */}
+          <div className="arch-note">
+            <strong>アーキテクチャ:</strong> このアプリは <strong>React</strong> がアプリ全体と
+            リスト管理を担当し、<code>&lt;todo-item&gt;</code> と <code>&lt;todo-form-modal&gt;</code> の
+            2 つの要素は <strong>Lit.js</strong> で実装されています。
+            Lit 要素は <code>CustomEvent</code> をバブルアップし、React の state を更新します。
+          </div>
+        </main>
+
+        {/* ── Lit モーダル（React ツリー外に配置し Shadow DOM への影響を防ぐ） ── */}
+        <todo-form-modal ref={modalRef} />
+
+        {/* ── フッター ── */}
+        <footer className="app-footer">
+          <span className="footer-label">© 2026 Logicaland — React + Lit.js Demo</span>
+          <a className="footer-link" href="index.html?slide=6">
+            プレゼンテーションへ戻る →
+          </a>
+        </footer>
+      </>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('app')).render(<App />);
+</script>
+</body>
+</html>

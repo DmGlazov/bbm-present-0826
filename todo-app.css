@@ -1,0 +1,317 @@
+/* ══════════════════════════════════════════
+   Todo App — Logicaland デザインシステム準拠
+   プレゼンテーションと共通のトークンを使用
+   ══════════════════════════════════════════ */
+
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@200;400;700&family=Source+Code+Pro:wght@500;700&display=swap");
+
+/* ── デザイントークン（プレゼンテーションと共通） ── */
+:root {
+    --orange-btn: #f38200;
+    --orange-heading: #f39800;
+    --gradient-color-1: #fa805b;
+    --gradient-color-2: #e64b79;
+    --gradient-color-3: #bf3fd5;
+    --gradient-color-4: #6e22ea;
+    --primary-font-color: #222;
+    --secondary-font-color: #666;
+    --homepage-primary-font-color: #3b4043;
+    --bg-body: #ffffff;
+    --bg-section: #f4f5f5;
+    --color-gray: #999;
+    --primary-font-family: "Noto Sans JP", sans-serif;
+    --secondary-font-family: "Source Code Pro", monospace;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    min-height: 100vh;
+    background: var(--bg-body);
+    font-family: var(--primary-font-family);
+    color: var(--primary-font-color);
+}
+
+/* ── アプリシェル ── */
+#app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ── ヘッダー ── */
+.app-header {
+    background: var(--bg-body);
+    border-bottom: 1px solid #e8e8e8;
+    padding: 0 40px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.app-header img {
+    height: 30px;
+    width: auto;
+}
+
+.app-header-divider {
+    width: 1px;
+    height: 24px;
+    background: #ddd;
+}
+
+.app-header-title {
+    font: 500 11px/1 var(--secondary-font-family);
+    letter-spacing: .14em;
+    color: var(--secondary-font-color);
+    text-transform: uppercase;
+}
+
+.app-header-badge {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font: 500 10px/1.5 var(--secondary-font-family);
+    letter-spacing: .06em;
+    border: 1px solid;
+}
+
+.badge-react {
+    color: #0ea5e9;
+    border-color: #bae6fd;
+    background: #f0f9ff;
+}
+
+.badge-lit {
+    color: var(--orange-btn);
+    border-color: #fed7aa;
+    background: #fff7ed;
+}
+
+/* ── メインコンテンツ ── */
+.app-main {
+    flex: 1;
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 48px 20px 80px;
+}
+
+/* ── ページタイトル ── */
+.page-eyebrow {
+    font: 500 10px/1 var(--secondary-font-family);
+    letter-spacing: .18em;
+    color: var(--orange-btn);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+.page-title {
+    font: 700 clamp(28px, 5vw, 42px)/1.1 var(--secondary-font-family);
+    color: var(--primary-font-color);
+    letter-spacing: -.02em;
+    margin-bottom: 6px;
+}
+
+.page-title span {
+    color: var(--orange-heading);
+}
+
+.page-subtitle {
+    font: 400 13px/1.6 var(--primary-font-family);
+    color: var(--secondary-font-color);
+    margin-bottom: 32px;
+}
+
+.page-divider {
+    width: 48px;
+    height: 2px;
+    background: var(--orange-btn);
+    border-radius: 2px;
+    margin-bottom: 32px;
+}
+
+/* ── 追加ボタン（React レンダリング） ── */
+.add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--orange-btn);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    font: 700 13px/1 var(--primary-font-family);
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+    margin-bottom: 28px;
+}
+
+.add-btn:hover {
+    background: var(--orange-heading);
+}
+
+.add-btn:active {
+    transform: scale(.97);
+}
+
+.add-btn svg {
+    flex-shrink: 0;
+}
+
+/* ── フィルタータブ（React） ── */
+.filter-tabs {
+    display: flex;
+    gap: 0;
+    border: 1px solid #e4e4e4;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    width: fit-content;
+}
+
+.filter-tab {
+    padding: 7px 18px;
+    font: 400 12px/1 var(--primary-font-family);
+    color: var(--secondary-font-color);
+    background: var(--bg-body);
+    border: none;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+    border-right: 1px solid #e4e4e4;
+}
+
+.filter-tab:last-child {
+    border-right: none;
+}
+
+.filter-tab.active {
+    background: var(--orange-btn);
+    color: #fff;
+    font-weight: 700;
+}
+
+.filter-tab:hover:not(.active) {
+    background: var(--bg-section);
+}
+
+/* ── 統計チップ（React） ── */
+.stats {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-chip {
+    font: 400 11px/1 var(--secondary-font-family);
+    color: var(--secondary-font-color);
+    background: var(--bg-section);
+    border: 1px solid #e4e4e4;
+    border-radius: 4px;
+    padding: 4px 10px;
+}
+
+.stat-chip strong {
+    color: var(--primary-font-color);
+    font-weight: 700;
+}
+
+/* ── Todoリスト（React） ── */
+.todo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--color-gray);
+    font: 400 13px/1.7 var(--primary-font-family);
+    border: 1px dashed #e0e0e0;
+    border-radius: 8px;
+}
+
+.empty-state-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+/* ── フッター ── */
+.app-footer {
+    border-top: 1px solid #e8e8e8;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: var(--bg-section);
+}
+
+.footer-label {
+    font: 400 11px/1 var(--secondary-font-family);
+    color: var(--color-gray);
+    letter-spacing: .06em;
+}
+
+.footer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 700 11px/1 var(--secondary-font-family);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--orange-btn);
+    text-decoration: none;
+    transition: color .2s;
+}
+
+.footer-link:hover {
+    color: var(--orange-heading);
+}
+
+/* ── アーキテクチャメモ ── */
+.arch-note {
+    margin-top: 48px;
+    padding: 16px 20px;
+    background: var(--bg-section);
+    border: 1px solid #e4e4e4;
+    border-left: 3px solid var(--orange-btn);
+    border-radius: 0 6px 6px 0;
+    font: 400 12px/1.6 var(--primary-font-family);
+    color: var(--secondary-font-color);
+}
+
+.arch-note strong {
+    color: var(--primary-font-color);
+    font-weight: 700;
+}
+
+.arch-note code {
+    font-family: var(--secondary-font-family);
+    font-size: 11px;
+    color: var(--orange-btn);
+    background: #fff7ed;
+    padding: 1px 5px;
+    border-radius: 3px;
+}
